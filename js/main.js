@@ -90,6 +90,7 @@ rows.append("input")
     this.value = v;
     day.hours[d.key] = v;
     drawDay();
+    drawClosing();
   });
 const restRow = d3.select("#sliders").append("div").attr("class", "slider-row rest");
 restRow.append("span").text(REST);
@@ -100,7 +101,7 @@ d3.select("#reveal").on("click", () => {
   d3.select("#reveal").text("Compared with 2024 averages").classed("done", true);
   drawDay();
 });
-d3.selectAll("#day-age, #day-emp").on("change", drawDay);
+d3.selectAll("#day-age, #day-emp").on("change", () => { drawDay(); drawCompany(); drawClosing(); });
 
 function drawDay() {
   const age = d3.select("#day-age").property("value");
@@ -276,14 +277,15 @@ function drawArea() {
   areaHover = hide;
 }
 
-/* ---------------- 3. Time with friends / alone (draft) ---------------- */
+/* ---------------- 3. Time with friends / alone ---------------- */
 let measure = "friends";
 d3.selectAll("#company-measure button").on("click", function () {
   measure = this.dataset.v;
   d3.selectAll("#company-measure button").attr("aria-pressed", function () { return String(this.dataset.v === measure); });
   drawCompany();
 });
-const ageColor = (age) => (age === "15-24" ? "var(--accent)" : "#aaa59d");
+const myAge = () => d3.select("#day-age").property("value");
+const ageColor = (age) => (age === myAge() ? "var(--accent)" : "#aaa59d");
 
 function drawCompany() {
   const rowsC = company.filter((d) => d.employment === "All" && d.age !== "All");
@@ -310,9 +312,9 @@ function drawCompany() {
     s.append("text").attr("class", "annot end").attr("dy", "0.35em");
     return s;
   });
-  g.sort((a, b) => (a.age === "15-24") - (b.age === "15-24"));
-  g.select("path").attr("stroke", (d) => ageColor(d.age)).attr("stroke-width", (d) => (d.age === "15-24" ? 2.5 : 1.5)).transition().duration(400).attr("d", (d) => line(d.values));
-  g.select("text.end").attr("x", W - m.r + 8).attr("fill", (d) => (d.age === "15-24" ? "var(--accent)" : "var(--ink-3)"))
+  g.sort((a, b) => (a.age === myAge()) - (b.age === myAge()));
+  g.select("path").attr("stroke", (d) => ageColor(d.age)).attr("stroke-width", (d) => (d.age === myAge() ? 2.5 : 1.5)).transition().duration(400).attr("d", (d) => line(d.values));
+  g.select("text.end").attr("x", W - m.r + 8).attr("fill", (d) => (d.age === myAge() ? "var(--accent)" : "var(--ink-3)"))
     .text((d) => d.age);
 
   // end labels: nudge apart so they never overlap
@@ -321,19 +323,109 @@ function drawCompany() {
   const endY = new Map(ends.map((e) => [e.age, e.y]));
   g.select("text.end").transition().duration(400).attr("y", (d) => endY.get(d.age));
 
-  // annotate the age group with the biggest change
-  const change = lines.map((l) => ({ ...l, a: l.values[0][measure], b: l.values.at(-1)[measure] }));
-  const big = d3.greatest(change, (d) => Math.abs(d.b - d.a));
-  svg.selectAll("text.callout").data([big]).join("text").attr("class", "annot callout")
-    .attr("x", x(2003) + 8).attr("y", y(big.a) - 10)
-    .text(`Ages ${big.age}: ${fmtMin(big.a)} a day in 2003, ${fmtMin(big.b)} in 2024`)
-    .attr("fill", big.age === "15-24" ? "var(--accent)" : "var(--ink-2)");
+  // 2020 marker
+  const mk = svg.selectAll("g.mark2020").data([0]).join((e) => {
+    const gg = e.append("g").attr("class", "mark2020");
+    gg.append("line").attr("stroke", "var(--ink-3)").attr("stroke-dasharray", "2 4");
+    gg.append("text").attr("class", "annot mono").attr("text-anchor", "end");
+    return gg;
+  });
+  mk.select("line").attr("x1", x(2020)).attr("x2", x(2020)).attr("y1", m.t).attr("y2", H - m.b);
+  mk.select("text").attr("x", x(2020) - 6).attr("y", H - m.b - 8).text("2020: pandemic gap");
+  mk.lower();
 
-  g.on("pointerenter", (event, d) => g.attr("opacity", (o) => (o.age === d.age ? 1 : 0.2)))
-    .on("pointerleave", () => g.attr("opacity", 1));
+  // annotate the reader's own age group (part 1), 2003 against 2024
+  const mine = lines.find((l) => l.age === myAge());
+  const a0 = mine.values[0][measure], a1 = mine.values.at(-1)[measure];
+  const label = measure === "friends" ? "with friends" : "alone";
+  svg.selectAll("text.callout").data([0]).join("text").attr("class", "annot callout")
+    .attr("x", x(2003) + 8).attr("y", Math.max(m.t + 12, y(a0) - 12))
+    .attr("fill", "var(--accent)")
+    .text(`Ages ${mine.age}: ${fmtMin(a0)} a day ${label} in 2003, ${fmtMin(a1)} in 2024`);
+
+  // hover a line: fade the others and read its first and last year
+  g.on("pointerenter", (event, d) => {
+    g.attr("opacity", (o) => (o.age === d.age ? 1 : 0.2));
+    svg.select("text.callout").attr("fill", ageColor(d.age))
+      .attr("y", Math.max(m.t + 12, y(d.values[0][measure]) - 12))
+      .text(`Ages ${d.age}: ${fmtMin(d.values[0][measure])} a day ${label} in 2003, ${fmtMin(d.values.at(-1)[measure])} in 2024`);
+  }).on("pointerleave", () => { g.attr("opacity", 1); drawCompany(); });
+}
+
+/* ---------------- 4. Your day, then and now ---------------- */
+// One row per slider: the 2003 average (open circle) and the 2024 average
+// (grey dot) for the reader's age and job group, with the reader's own
+// answer as a dark tick. The row for time with people gets the accent.
+function drawClosing() {
+  const age = d3.select("#day-age").property("value");
+  const emp = d3.select("#day-emp").property("value");
+  const rows4 = SLIDERS.map((s) => ({
+    key: s.key,
+    you: day.hours[s.key] * 60,
+    y03: minutesFor(2003, age, emp, s.from),
+    y24: minutesFor(LATEST, age, emp, s.from),
+  }));
+  const svg = d3.select("#closing-chart");
+  const W = svg.node().getBoundingClientRect().width || 800;
+  const m = { t: 28, r: 24, b: 32, l: W < 640 ? 150 : 200 };
+  const rowH = 40;
+  const H = m.t + m.b + rowH * rows4.length;
+  svg.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H);
+  const maxM = d3.max(rows4, (d) => Math.max(d.you, d.y03, d.y24));
+  const x = d3.scaleLinear().domain([0, Math.max(600, maxM)]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows4.map((d) => d.key)).range([m.t, H - m.b]).padding(0.3);
+
+  svg.selectAll("g.xaxis").data([0]).join("g").attr("class", "axis xaxis grid")
+    .attr("transform", `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickValues(d3.range(0, x.domain()[1] + 1, 120)).tickSize(-(H - m.t - m.b)).tickFormat(fmtMin));
+
+  const key = svg.selectAll("g.key4").data([0]).join((e) => {
+    const k = e.append("g").attr("class", "key4");
+    k.append("circle").attr("r", 5).attr("fill", "var(--card)").attr("stroke", "var(--ink-3)").attr("stroke-width", 1.5);
+    k.append("text").attr("class", "annot mono").attr("x", 10).attr("dy", "0.35em").text("2003");
+    k.append("circle").attr("cx", 60).attr("r", 5).attr("fill", "var(--ink-3)");
+    k.append("text").attr("class", "annot mono").attr("x", 70).attr("dy", "0.35em").text(String(LATEST));
+    k.append("rect").attr("x", 117).attr("y", -8).attr("width", 3).attr("height", 16).attr("fill", "var(--ink)");
+    k.append("text").attr("class", "annot mono").attr("x", 126).attr("dy", "0.35em").text("you");
+    return k;
+  });
+  key.attr("transform", `translate(${m.l},${10})`);
+
+  const social = (d) => d.key === "Seeing people in person";
+  const g = svg.selectAll("g.row4").data(rows4, (d) => d.key).join((e) => {
+    const r = e.append("g").attr("class", "row4");
+    r.append("text").attr("class", "lbl annot").attr("text-anchor", "end").attr("dy", "0.35em");
+    r.append("line").attr("class", "span");
+    r.append("circle").attr("class", "c03").attr("r", 5).attr("stroke-width", 1.5);
+    r.append("circle").attr("class", "c24").attr("r", 5);
+    r.append("rect").attr("class", "you").attr("width", 3).attr("y", -9).attr("height", 18).attr("fill", "var(--ink)");
+    return r;
+  });
+  const cy = y.bandwidth() / 2;
+  g.attr("transform", (d) => `translate(0,${y(d.key) + cy})`);
+  g.select(".lbl").attr("x", m.l - 12).text((d) => d.key)
+    .attr("fill", (d) => (social(d) ? "var(--accent)" : "var(--ink-2)"));
+  g.select(".span").attr("x1", (d) => x(d.y03)).attr("x2", (d) => x(d.y24))
+    .attr("stroke", (d) => (social(d) ? "var(--accent)" : "var(--ink-3)")).attr("stroke-width", 2);
+  g.select(".c03").attr("cx", (d) => x(d.y03)).attr("fill", "var(--card)")
+    .attr("stroke", (d) => (social(d) ? "var(--accent)" : "var(--ink-3)"));
+  g.select(".c24").attr("cx", (d) => x(d.y24))
+    .attr("fill", (d) => (social(d) ? "var(--accent)" : "var(--ink-3)"));
+  g.select(".you").transition().duration(250).attr("x", (d) => x(d.you) - 1.5);
+
+  // the takeaway, in hours per year, from the reader's own group
+  const s = rows4.find(social);
+  const f = company.filter((d) => d.age === age && d.employment === emp);
+  const f03 = f.find((d) => d.year === 2003)?.friends, f24 = f.find((d) => d.year === LATEST)?.friends;
+  const lostYear = Math.round(((f03 - f24) * 365) / 60);
+  d3.select("#closing-note").html(
+    `For people your age ${emp === "Employed" ? "with a job" : "without a job"}, time with friends went from ${fig(f03)} a day in 2003 to ${fig(f24)} in ${LATEST}. ` +
+    (lostYear > 0 ? `That is about <strong>${lostYear} fewer hours a year</strong> with friends. ` : "") +
+    `You said you spend ${fig(s.you)} a day with people in person; the ${LATEST} average for your group is ${fig(s.y24)}.`);
 }
 
 drawDay();
 drawArea();
 drawCompany();
-onResize(() => { drawDay(); drawArea(); drawCompany(); });
+drawClosing();
+onResize(() => { drawDay(); drawArea(); drawCompany(); drawClosing(); });

@@ -7,24 +7,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="masthead">
-  <p class="meta">DSC 106 final project · prototype · 18 Nov 2026</p>
+  <p class="meta">DSC 106 final project · Data driven findings in everyday life</p>
   <h1>Your day, against twenty years of diaries</h1>
-  <p class="dek">Every year the Bureau of Labor Statistics asks thousands of Americans to write down one day, from 4 am to 4 am. Fill in yours, then see how the average day has changed since 2003, and how much less of it we now spend with friends.</p>
+  <p class="hook">In 2003, Americans aged 15 to 24 spent <span class="fig">2:35</span> a day with friends. By 2024 it was <span class="fig hi">0:46</span>.</p>
+  <p class="dek">Every year the Bureau of Labor Statistics asks thousands of Americans to write down one day, from 4 am to 4 am. Fill in yours first, then see how the average day has changed since 2003, and where the time with other people went.</p>
   <p class="byline">Team Data brokers: Aryen Palkar, Jayden Liauw, Haoyu Lin ·
     <a href="https://github.com/AryenP/dsc106-final">Source code</a> ·
     <a href="https://www.bls.gov/tus/data/datafiles-0324.htm">ATUS 2003–2024 microdata (BLS)</a></p>
-  <p class="byline">Charts 1 and 2 work. Chart 3 is a draft and the closing view comes next. Times are shown as <span class="fig">hours:minutes</span> per day.</p>
+  <p class="byline">Times are shown as <span class="fig">hours:minutes</span> per day.</p>
 </header>
 
 <main>
   <!-- 1. Fill in your day -->
   <section class="step" id="day">
     <div class="prose">
-      <p class="meta">Part 1 of 4</p>
+      <p class="meta">Part 1 of 4 · you</p>
       <h2>Fill in your own day</h2>
       <p>Think of a normal day. Drag each slider to roughly how long you spend on it. Whatever you don't assign goes into "everything else".</p>
     </div>
@@ -45,9 +46,9 @@
   <!-- 2. Stacked area -->
   <section class="step" id="area">
     <div class="prose">
-      <p class="meta">Part 2 of 4</p>
-      <h2>Twenty years of the average day</h2>
-      <p>Each band is the average time per day spent on one kind of activity, from 2003 to 2024. Socializing in person is the orange band. Pick a group, hover a year to read the times, and hide sleep to see the smaller bands up close.</p>
+      <p class="meta">Part 2 of 4 · and</p>
+      <h2>Most of the day hardly changes</h2>
+      <p>Each band is the average time per day spent on one kind of activity, from 2003 to 2024. Sleep, work, chores and screens take up most of the 24 hours for almost everyone, and they barely move in twenty years. Socializing in person is the thin orange band. Pick a group, hover a year to read the times, and hide sleep to see the smaller bands up close.</p>
     </div>
     <div class="area-controls">
       <label>Age <select id="area-age"></select></label>
@@ -60,12 +61,12 @@
     </div>
   </section>
 
-  <!-- 3. Alone vs others (draft) -->
+  <!-- 3. Alone vs others -->
   <section class="step" id="company">
     <div class="prose">
-      <p class="meta">Part 3 of 4 · draft</p>
+      <p class="meta">Part 3 of 4 · but</p>
       <h2>Time with friends fell at every age</h2>
-      <p>Time per day spent with friends outside of work. People aged 15 to 24 lost the most, going from about two and a half hours a day in 2003 to under one hour in 2024. Switch to "alone" to see the other side of it.</p>
+      <p>Time per day spent with friends, counting any activity outside of work. Every age group went down, and the youngest fell the furthest: from about two and a half hours a day in 2003 to under one hour in 2024. Your own age group from part 1 is the orange line; hover any line to read it. Switch to "alone" to see where that time went.</p>
     </div>
     <div class="area-controls">
       <div class="seg" id="company-measure" role="radiogroup" aria-label="Measure">
@@ -76,22 +77,21 @@
     <svg id="company-chart" role="img" aria-label="Line chart of minutes per day with friends by age group, 2003 to 2024"></svg>
   </section>
 
-  <!-- 4. Closing view (planned) -->
-  <section class="step planned" id="closing">
+  <!-- 4. Closing view -->
+  <section class="step" id="closing">
     <div class="prose">
-      <p class="meta">Part 4 of 4 · not built yet</p>
+      <p class="meta">Part 4 of 4 · therefore</p>
       <h2>Your day, then and now</h2>
-      <p>The closing view will put the reader's answers from step 1 next to the 2003 and 2024 averages for their group, so the last thing they see is where their own day fits in a twenty-year change.</p>
+      <p>Your answers from part 1 (the dark ticks) next to the average day for people your age and job status in 2003 (open circles) and 2024 (filled). A few minutes a day looks small on any one row. Added up over a year, it is not. Change a slider in part 1 and this updates.</p>
     </div>
+    <svg id="closing-chart" role="img" aria-label="Your hours next to the 2003 and 2024 averages for your group"></svg>
+    <p class="note big" id="closing-note"></p>
   </section>
 
-  <!-- Prototype write-up -->
-  <section class="writeup" id="writeup">
-    <h2>Prototype write-up</h2>
-    <h3>What have you done so far?</h3>
-    <p>We downloaded the BLS American Time Use Survey multi-year files for 2003 to 2024, which hold 252,808 diaries, and wrote a Python script (prep/build_data.py) that groups the 400 or so activity codes into about a dozen categories and computes survey-weighted average minutes per day for every year, age group and job status. We checked some of the results against numbers BLS publishes, like about 9 hours of sleep and 2.6 hours of TV a day in 2024, and they line up. The page is laid out as one scrolling article. The "fill in your day" sliders work and compare your hours with the 2024 average for your age group and job status, and the stacked area chart from 2003 to 2024 works with dropdowns for age and job, a hover readout for each year, and a toggle that hides sleep. We also have an early version of the time-with-friends chart, because the respondent file already has each person's total minutes alone and with friends, which turned out to be easier than working through the "who" file like we planned in the proposal.</p>
-    <h3>What will be the most challenging part of the project to design, and why?</h3>
-    <p>The hardest part will be the stacked area chart. Most of the day barely changes from year to year, so when the chart shows all 24 hours, losing 20 minutes of socializing is a thin band getting slightly thinner and nobody will notice it. Hiding sleep helps, but we still have to decide whether this chart should show the change directly, maybe as the difference from 2003, or just set up the friends chart that comes after it. The opening is the other hard part, because the sliders have to be quick enough that people actually fill them in, and the comparison has to say something useful even when someone's day looks nothing like the average. We also have to show 2020, when BLS stopped collecting diaries for about two months, without making it look like a real change in how people spent their time.</p>
+  <!-- About -->
+  <section class="writeup" id="about">
+    <h2>About the data</h2>
+    <p>Every number here comes from the American Time Use Survey multi-year files for 2003 to 2024 (252,808 one-day diaries from people aged 15 and older), published by the Bureau of Labor Statistics. We grouped the roughly 400 activity codes into a dozen categories and computed survey-weighted averages for every year, age group and job status. Time with friends and time alone come from the respondent file's own totals, which count any activity done with friends outside of work. The cleaning script is in the repository (prep/build_data.py).</p>
   </section>
 </main>
 
@@ -100,6 +100,6 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script type="module" src="js/main.js?v=2"></script>
+<script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>

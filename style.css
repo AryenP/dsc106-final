@@ -127,3 +127,11 @@ footer { margin-top: 48px; max-width: 760px; font-size: 13px; line-height: 20px;
   h2 { font-size: 26px; }
   .writeup { padding: 20px; }
 }
+
+/* final: hook line and part 4 */
+.hook { font: 400 22px/32px var(--serif); color: var(--ink); margin: 0 0 16px; max-width: 36rem; }
+.hook .fig { font-size: 0.85em; }
+.hook .hi, .note .hi { color: var(--accent); }
+.note.big { font-size: 17px; line-height: 28px; max-width: 640px; margin-top: 16px; }
+.note.big strong { color: var(--accent); font-weight: 500; }
+#closing-chart { width: 100%; display: block; overflow: visible; margin-top: 24px; }
